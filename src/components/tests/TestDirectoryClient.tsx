@@ -2,16 +2,15 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Clock, AlertCircle, Filter } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Search, Clock, AlertCircle, Filter, X } from 'lucide-react';
 import clsx from 'clsx';
 import { Container } from '@/components/ui/Container';
+import Pagination from '@/components/ui/Pagination';
 import AlternativeNavbar from '@/components/nav/AlternativeNavbar';
 import { NewLabFooter } from '@/components/footer/NewLabFooter';
 import { TestCategoryData, TestItemData } from '@/types/api';
 
-gsap.registerPlugin(ScrollTrigger);
+const ITEMS_PER_PAGE = 24;
 
 interface TestDirectoryClientProps {
   initialCategories: TestCategoryData[];
@@ -22,16 +21,18 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
   const t = useTranslations('testDirectory');
   const locale = useLocale();
   const isRTL = locale === 'ar';
-  
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [isAnimating, setIsAnimating] = useState(false);
-  
-  const gridRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
-  
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const resultsSectionRef = useRef<HTMLElement>(null);
+
   // Filter tests based on search and category
   const filteredTests = useMemo(() => {
+    const trimmedQuery = searchQuery.trim();
+    const searchLower = trimmedQuery.toLowerCase();
+
     return initialTests.filter(test => {
       // @ts-ignore - Handle Frappe snake_case dynamically
       const catId = test.categoryId || test.category_id || test.category || '';
@@ -43,74 +44,42 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
       const tCode = test.code || test.test_code || test.item_code || '';
 
       const matchesCategory = selectedCategory === 'all' || catId === selectedCategory;
-      const searchLower = searchQuery.toLowerCase();
-      const matchesSearch = searchQuery === '' || 
+      const matchesSearch = trimmedQuery === '' ||
         tName.toLowerCase().includes(searchLower) ||
-        tNameAr.includes(searchQuery) ||
+        tNameAr.includes(trimmedQuery) ||
         tCode.toLowerCase().includes(searchLower);
-      
+
       return matchesCategory && matchesSearch;
     });
   }, [searchQuery, selectedCategory, initialTests]);
-  
-  // GSAP entrance animation with ScrollTrigger
+
+  // Reset to page 1 whenever filters or search change
   useEffect(() => {
-    if (!gridRef.current || cardsRef.current.length === 0) return;
-    
-    const cards = cardsRef.current.filter(Boolean);
-    
-    const ctx = gsap.context(() => {
-      gsap.set(cards, { autoAlpha: 0, y: 30 });
-      
-      ScrollTrigger.create({
-        trigger: gridRef.current,
-        start: 'top 80%',
-        onEnter: () => {
-          gsap.to(cards, {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.08,
-            ease: 'power2.out'
-          });
-        },
-        once: true
-      });
-    }, gridRef);
-    
-    return () => ctx.revert();
-  }, [filteredTests]);
-  
-  // GSAP filter transition animation
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTests.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredTests.length);
+
+  const paginatedTests = useMemo(
+    () => filteredTests.slice(startIndex, endIndex),
+    [filteredTests, startIndex, endIndex]
+  );
+
   const handleCategoryChange = (category: string) => {
-    if (category === selectedCategory || isAnimating) return;
-    
-    setIsAnimating(true);
-    const cards = cardsRef.current.filter(Boolean);
-    
-    gsap.to(cards, {
-      autoAlpha: 0,
-      y: -20,
-      duration: 0.3,
-      ease: 'power2.in',
-      onComplete: () => {
-        setSelectedCategory(category);
-        setTimeout(() => {
-          const newCards = cardsRef.current.filter(Boolean);
-          gsap.fromTo(newCards,
-            { autoAlpha: 0, y: 20 },
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.4,
-              stagger: 0.06,
-              ease: 'power2.out',
-              onComplete: () => setIsAnimating(false)
-            }
-          );
-        }, 50);
-      }
-    });
+    if (category === selectedCategory) return;
+    setSelectedCategory(category);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    if (resultsSectionRef.current) {
+      const top = resultsSectionRef.current.getBoundingClientRect().top + window.scrollY - 120;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
   };
   
   return (
@@ -132,7 +101,7 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
             
             {/* Search Bar */}
             <div className="relative mx-auto max-w-2xl">
-              <div className="absolute inset-y-0 flex items-center px-4" style={{ [isRTL ? 'right' : 'left']: 0 }}>
+              <div className="pointer-events-none absolute inset-y-0 flex items-center px-4" style={{ [isRTL ? 'right' : 'left']: 0 }}>
                 <Search className="h-5 w-5 text-slate-400" />
               </div>
               <input
@@ -148,6 +117,17 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
                 )}
                 dir={isRTL ? 'rtl' : 'ltr'}
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={isRTL ? 'مسح البحث' : 'Clear search'}
+                  className="absolute inset-y-0 flex items-center px-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  style={{ [isRTL ? 'left' : 'right']: 0 }}
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              )}
             </div>
           </div>
         </Container>
@@ -161,15 +141,14 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
             <div className={clsx('flex gap-2', isRTL && 'flex-row')}>
               {initialCategories.map((category) => (
                 <button
+                  type="button"
                   key={category.id}
                   onClick={() => handleCategoryChange(category.id)}
-                  disabled={isAnimating}
                   className={clsx(
-                    'flex-shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-all duration-300',
+                    'flex-shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-all duration-200',
                     selectedCategory === category.id
                       ? 'bg-[#1a658d] text-white shadow-lg shadow-[#1a658d]/30'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
-                    isAnimating && 'cursor-not-allowed opacity-50'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                   )}
                 >
                   {isRTL ? category.nameAr : category.name}
@@ -181,7 +160,7 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
       </section>
       
       {/* Test Grid */}
-      <section className="py-16">
+      <section ref={resultsSectionRef} className="py-12 sm:py-16">
         <Container>
           {filteredTests.length === 0 ? (
             <div className="py-20 text-center">
@@ -190,18 +169,25 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
             </div>
           ) : (
             <>
-              <p className="mb-8 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
-                {t('showingResults', { count: filteredTests.length })}
-              </p>
+              <div className="mb-8 flex flex-col items-center justify-between gap-2 sm:flex-row">
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  {isRTL
+                    ? `عرض ${startIndex + 1} - ${endIndex} من أصل ${filteredTests.length} فحص`
+                    : `Showing ${startIndex + 1} - ${endIndex} of ${filteredTests.length} tests`}
+                </p>
+                {totalPages > 1 && (
+                  <p className="text-xs font-medium text-slate-400 dark:text-slate-400">
+                    {isRTL
+                      ? `الصفحة ${safePage} من ${totalPages}`
+                      : `Page ${safePage} of ${totalPages}`}
+                  </p>
+                )}
+              </div>
               
-              <div
-                ref={gridRef}
-                className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
-              >
-                {filteredTests.map((test, index) => (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {paginatedTests.map((test, index) => (
                   <div
-                    key={test.id}
-                    ref={(el) => { cardsRef.current[index] = el; }}
+                    key={test.id || `${safePage}-${index}`}
                     className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800"
                   >
                     {/* Test Header */}
@@ -244,6 +230,12 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
                   </div>
                 ))}
               </div>
+
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
             </>
           )}
         </Container>
