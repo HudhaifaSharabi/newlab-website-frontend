@@ -77,7 +77,7 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     if (resultsSectionRef.current) {
-      const top = resultsSectionRef.current.getBoundingClientRect().top + window.scrollY - 120;
+      const top = resultsSectionRef.current.getBoundingClientRect().top + window.scrollY - 210;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     }
   };
@@ -87,22 +87,29 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
       <AlternativeNavbar />
       <main className="min-h-screen bg-white dark:bg-[#1a658d]">
       {/* Header Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 pt-32 pb-16">
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-800 pt-28 pb-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(26,101,141,0.08),transparent_50%)]" />
         
         <Container>
           <div className="relative z-10 mx-auto max-w-4xl text-center">
-            <h1 className="mb-4 text-4xl font-bold tracking-tight text-slate-900 dark:text-white md:text-5xl lg:text-6xl">
+            <h1 className="mb-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-white md:text-5xl">
               {t('title')}
             </h1>
-            <p className="mb-12 text-lg text-slate-600 dark:text-slate-300 md:text-xl">
+            <p className="text-base text-slate-600 dark:text-slate-300 md:text-lg">
               {t('subtitle')}
             </p>
-            
-            {/* Search Bar */}
-            <div className="relative mx-auto max-w-2xl">
-              <div className="pointer-events-none absolute inset-y-0 flex items-center px-4" style={{ [isRTL ? 'right' : 'left']: 0 }}>
-                <Search className="h-5 w-5 text-slate-400" />
+          </div>
+        </Container>
+      </section>
+      
+      {/* Sticky Search & Category Filters Bar */}
+      <section className="sticky top-[70px] z-40 border-y border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-lg dark:border-slate-700/80 dark:bg-slate-900/95">
+        <Container>
+          <div className="flex flex-col gap-3 py-3.5">
+            {/* Compact Sticky Search Bar */}
+            <div className="relative mx-auto w-full max-w-2xl">
+              <div className="pointer-events-none absolute inset-y-0 flex items-center px-3.5" style={{ [isRTL ? 'right' : 'left']: 0 }}>
+                <Search className="h-4 w-4 text-slate-400" />
               </div>
               <input
                 type="text"
@@ -110,9 +117,9 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={clsx(
-                  'w-full rounded-2xl border-2 border-slate-200 bg-white px-14 py-4 text-lg text-slate-900 placeholder-slate-400 shadow-lg transition-all duration-300',
-                  'focus:border-[#1a658d] focus:outline-none focus:ring-4 focus:ring-[#1a658d]/10',
-                  'dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500',
+                  'w-full rounded-xl border border-slate-200 bg-slate-50/80 px-11 py-2.5 text-sm sm:text-base text-slate-900 placeholder-slate-400 transition-all duration-200',
+                  'focus:border-[#1a658d] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1a658d]/10',
+                  'dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:bg-slate-800',
                   isRTL ? 'text-right' : 'text-left'
                 )}
                 dir={isRTL ? 'rtl' : 'ltr'}
@@ -122,38 +129,34 @@ export default function TestDirectoryClient({ initialCategories, initialTests }:
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={isRTL ? 'مسح البحث' : 'Clear search'}
-                  className="absolute inset-y-0 flex items-center px-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute inset-y-0 flex items-center px-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                   style={{ [isRTL ? 'left' : 'right']: 0 }}
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
-          </div>
-        </Container>
-      </section>
-      
-      {/* Category Filters */}
-      <section className="sticky top-14 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-lg dark:border-slate-700 dark:bg-[#1a658d]/80">
-        <Container>
-          <div className="flex items-center gap-3 overflow-x-auto py-4 scrollbar-hide">
-            <Filter className="h-5 w-5 flex-shrink-0 text-slate-400" />
-            <div className={clsx('flex gap-2', isRTL && 'flex-row')}>
-              {initialCategories.map((category) => (
-                <button
-                  type="button"
-                  key={category.id}
-                  onClick={() => handleCategoryChange(category.id)}
-                  className={clsx(
-                    'flex-shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-all duration-200',
-                    selectedCategory === category.id
-                      ? 'bg-[#1a658d] text-white shadow-lg shadow-[#1a658d]/30'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                  )}
-                >
-                  {isRTL ? category.nameAr : category.name}
-                </button>
-              ))}
+
+            {/* Category Filters */}
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5 scrollbar-hide">
+              <Filter className="h-4 w-4 flex-shrink-0 text-slate-400" />
+              <div className={clsx('flex gap-2', isRTL && 'flex-row')}>
+                {initialCategories.map((category) => (
+                  <button
+                    type="button"
+                    key={category.id}
+                    onClick={() => handleCategoryChange(category.id)}
+                    className={clsx(
+                      'flex-shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200',
+                      selectedCategory === category.id
+                        ? 'bg-[#1a658d] text-white shadow-md shadow-[#1a658d]/25'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    )}
+                  >
+                    {isRTL ? category.nameAr : category.name}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </Container>
