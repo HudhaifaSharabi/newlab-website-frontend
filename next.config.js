@@ -43,6 +43,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '3cb73da2669637aaf8ec61edce1d29aa.r2.cloudflarestorage.com'
+      },
+      {
+        protocol: 'https',
+        hostname: 'admin.newlabspecialized.com'
       }
     ]
   },
@@ -75,4 +79,6 @@ const nextConfig = {
 
 module.exports = withNextIntl(withPWA(nextConfig));
 
-import('@opennextjs/cloudflare').then(m => m.initOpenNextCloudflareForDev());
+import('@opennextjs/cloudflare')
+  .then((m) => m.initOpenNextCloudflareForDev())
+  .catch(() => {});

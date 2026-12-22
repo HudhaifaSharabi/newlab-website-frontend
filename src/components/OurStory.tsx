@@ -17,13 +17,8 @@ interface OurStoryProps {
 }
 
 const resolveImageUrl = (src?: string) => {
-  if (!src) return "";
-  if (src.startsWith("http://") || src.startsWith("https://")) return src;
-  if (src.startsWith("/files/") || src.startsWith("/private/files/")) {
-    const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-    return base ? `${base}${src}` : src;
-  }
-  return src;
+  if (!src || !src.trim()) return "";
+  return src.trim();
 };
 
 export default function OurStory({ data, founder }: OurStoryProps) {
@@ -94,20 +89,11 @@ export default function OurStory({ data, founder }: OurStoryProps) {
 
           {/* Left Column: Narrative */}
           <div className="order-2 lg:order-1">
-            <h2 className="animate-text mb-2 text-3xl font-bold tracking-tight text-[#1a658d] dark:text-sky-400 sm:text-4xl">
+            <h2 className="animate-text mb-6 text-3xl font-bold tracking-tight text-[#1a658d] dark:text-sky-400 sm:text-4xl">
               {(isRTL ? data.headlineAr : data.headline) || (
                 <div className="h-10 w-3/4 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" />
               )}
             </h2>
-            <div className="animate-text mb-6">
-              {(isRTL ? data.subheadlineAr : data.subheadline) ? (
-                <p className="text-lg font-semibold text-[#1a658d]/80 dark:text-sky-300/80">
-                  {isRTL ? data.subheadlineAr : data.subheadline}
-                </p>
-              ) : (
-                <div className="h-6 w-1/2 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" />
-              )}
-            </div>
             <div className="animate-text mb-10">
               {(isRTL ? data.bodyAr : data.body) ? (
                 <p className="text-lg leading-8 text-slate-700 dark:text-slate-300">

@@ -232,8 +232,10 @@ export default function HeroWithAbout({
     const fallback = fallbackCardImages[idx % fallbackCardImages.length];
     if (!rawSrc || failCount >= 2) return fallback;
     if (failCount === 1) {
-      if (rawSrc.startsWith("/files/") && process.env.NEXT_PUBLIC_API_URL) {
-        return `${process.env.NEXT_PUBLIC_API_URL}${rawSrc}`;
+      // If Frappe /files/ fails, try public R2 CDN as a secondary attempt before local fallback
+      if (rawSrc.startsWith("/files/")) {
+        const cleanPath = rawSrc.replace(/^\/files\//, "").replace(/ /g, "%20");
+        return `https://pub-0934a1d749124b68b6fc5e4428ccc952.r2.dev/${cleanPath}`;
       }
       return fallback;
     }

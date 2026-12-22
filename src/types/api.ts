@@ -340,6 +340,16 @@ export interface ContactPageResponse {
   }
 }
 
+export interface AboutHeroSlide {
+  badge?: string;
+  badgeAr?: string;
+  title: string;
+  titleAr: string;
+  subtitle?: string;
+  subtitleAr?: string;
+  image: string;
+}
+
 export interface AboutHeroData {
   title: string;
   titleAr: string;
@@ -348,6 +358,7 @@ export interface AboutHeroData {
   badge: string;
   badgeAr: string;
   image: string;
+  slides?: AboutHeroSlide[];
 }
 
 export interface AboutPillarData {
@@ -375,8 +386,8 @@ export interface AboutFounderData {
 export interface AboutStoryData {
   headline: string;
   headlineAr: string;
-  subheadline: string;
-  subheadlineAr: string;
+  subheadline?: string;
+  subheadlineAr?: string;
   body: string;
   bodyAr: string;
   vision?: string;
@@ -424,9 +435,10 @@ export interface AboutPageResponse {
     data: {
       seo?: SeoMetadata;
       hero: AboutHeroData;
+      hero_slides?: AboutHeroSlide[];
       story: AboutStoryData;
       founder?: AboutFounderData;
-      values: AboutValuesData;
+      values?: AboutValuesData;
       cta: AboutCtaData;
     }
   }

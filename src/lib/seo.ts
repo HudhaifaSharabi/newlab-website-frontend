@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import r2Loader from '@/utils/r2Loader';
 
 export const siteBaseUrl = 'https://newlabspecialized.demo';
 export const locales = ['ar', 'en'] as const;
@@ -135,7 +136,11 @@ export async function fetchSeoMetadata(route: string, locale: string): Promise<i
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data.message?.seo || null;
+    const seo = data.message?.seo || null;
+    if (seo?.og_image) {
+      seo.og_image = r2Loader({ src: seo.og_image, width: 1200, quality: 80 });
+    }
+    return seo;
   } catch (error) {
     console.error(`Failed fetching SEO for route ${route}:`, error);
     return null;

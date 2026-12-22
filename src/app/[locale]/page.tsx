@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import { LandingPageResponse } from '@/types/api';
 
 const StaticTemplateC = dynamic(() => import('@/components/StaticTemplateC').then(mod => mod.StaticTemplateC));
-const PackagesSection = dynamic(() => import('@/components/PackagesSection').then(mod => mod.PackagesSection));
+// const PackagesSection = dynamic(() => import('@/components/PackagesSection').then(mod => mod.PackagesSection));
 const StatsAndPartners = dynamic(() => import('@/components/StatsAndPartners').then(mod => mod.StatsAndPartners));
 const Locations = dynamic(() => import('@/components/locations/Locations').then(mod => mod.Locations), { ssr: false });
 const NewLabFooter = dynamic(() => import('@/components/footer/NewLabFooter').then(mod => mod.NewLabFooter));
@@ -60,7 +60,7 @@ export default async function Page() {
     <>
       <HeroComparison heroData={data?.hero} aboutData={data?.about} />
       <StaticTemplateC workflowData={data?.workflow} />
-      <PackagesSection packagesData={data?.packages} />
+      {/* <PackagesSection packagesData={data?.packages} /> */}
       <StatsAndPartners statsData={data?.stats} partnersData={data?.partners} />
       <div id="branches" className="scroll-mt-28">
         <Locations locationsData={data?.locations} />
