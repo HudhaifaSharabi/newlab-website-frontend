@@ -1,4 +1,4 @@
-﻿import {MetadataRoute} from 'next';
+import {MetadataRoute} from 'next';
 import {locales, siteBaseUrl} from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     '',
     '/about-us',
-    '/assessment',
+    '/packages',
     '/book',
     '/certificates',
     '/contact',

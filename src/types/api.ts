@@ -104,12 +104,35 @@ export interface PackageItem {
   id: string;
   name_en: string;
   name_ar: string;
+  description_en?: string;
+  description_ar?: string;
   price_en: string;
   price_ar: string;
+  original_price_en?: string;
+  original_price_ar?: string;
+  discount_badge_en?: string;
+  discount_badge_ar?: string;
+  category_id?: string;
+  category_en?: string;
+  category_ar?: string;
   isFeatured: boolean;
+  is_offer?: boolean;
+  valid_until?: string;
+  requires_fasting?: boolean;
+  turnaround_time_en?: string;
+  turnaround_time_ar?: string;
+  preparation_en?: string;
+  preparation_ar?: string;
+  image?: string;
   icon: 'activity' | 'sparkles' | 'heart' | string;
   features_en: string[];
   features_ar: string[];
+}
+
+export interface PackageCategory {
+  id: string;
+  name_en: string;
+  name_ar: string;
 }
 
 export interface PackagesData {
@@ -119,7 +142,17 @@ export interface PackagesData {
   title_ar: string;
   subtitle_en: string;
   subtitle_ar: string;
+  categories?: PackageCategory[];
   items: PackageItem[];
+}
+
+export interface PackagesPageResponse {
+  message: {
+    status?: string;
+    seo?: SeoMetadata;
+    data?: PackagesData;
+    packages?: PackagesData;
+  };
 }
 
 export interface StatCounter {

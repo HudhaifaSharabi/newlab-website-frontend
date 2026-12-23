@@ -40,6 +40,7 @@ const content: Record<Language, { nav: { badge: string; cta: string; items: NavI
             { label: "Articles", href: "/media/articles" }
           ]
         },
+        { label: "Packages & Offers", href: "/packages" },
         { label: "Contact", href: "/contact" }
       ],
     },
@@ -76,7 +77,7 @@ const content: Record<Language, { nav: { badge: string; cta: string; items: NavI
           ]
         },
         { label: "تواصل", href: "/contact" },
-        { label: "التقييم الصحي", href: "/assessment" }
+        { label: "الباقات والعروض", href: "/packages" }
       ],
     },
     ui: {
