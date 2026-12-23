@@ -1,9 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronRight, ChevronLeft, Check } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  Check,
+  Calendar,
+  Clock,
+  MapPin,
+  Phone,
+  User,
+  FlaskConical,
+  FileText,
+  Sparkles,
+  Home,
+  Copy,
+  CheckCircle2,
+  PhoneCall,
+} from "lucide-react";
 import clsx from "clsx";
 import AlternativeNavbar from "@/components/nav/AlternativeNavbar";
 import { NewLabFooter } from "@/components/footer/NewLabFooter";
@@ -109,6 +126,9 @@ export default function BookingClient({
   const [direction, setDirection] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [bookingRef, setBookingRef] = useState<string | null>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
+  const [showToast, setShowToast] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
   // Form State
@@ -279,8 +299,25 @@ export default function BookingClient({
 
       const data = await res.json();
 
-      if (res.ok && data.message?.status === "success" || data.message?.message === "success") {
+      const isApiSuccess =
+        res.ok &&
+        (data?.message?.status === "success" ||
+          data?.message?.message === "success" ||
+          data?.message?.success === true ||
+          data?.status === "success");
+
+      if (isApiSuccess) {
+        const refId =
+          data?.message?.booking_id ||
+          data?.message?.id ||
+          data?.message?.name ||
+          data?.name ||
+          null;
+        setBookingRef(refId ? String(refId) : null);
         setIsSuccess(true);
+        setShowToast(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => setShowToast(false), 6000);
       } else {
         setSubmitError(isRTL ? data.message?.messageAr || "حدث خطأ أثناء الإرسال" : data.message?.message || "An error occurred during submission");
       }
@@ -315,28 +352,297 @@ export default function BookingClient({
     }),
   };
 
+  const handleCopyRef = () => {
+    if (!bookingRef) return;
+    navigator.clipboard?.writeText(bookingRef);
+    setCopiedRef(true);
+    setTimeout(() => setCopiedRef(false), 2000);
+  };
+
   if (isSuccess) {
+    const locationLabel =
+      formData.locationType === "office"
+        ? isRTL
+          ? "مكتب / مقر عمل"
+          : "Office"
+        : isRTL
+        ? "منزل"
+        : "Home";
+
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#1a658d] ">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950" dir={isRTL ? "rtl" : "ltr"}>
         <AlternativeNavbar />
-        <main className="flex min-h-[calc(100vh-80px)] items-center justify-center p-6 ">
-          <div className="w-full max-w-md text-center ">
-            <div className="mb-6 inline-flex h-24 w-24 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-              <Check className="h-12 w-12 text-green-600 dark:text-green-400" />
-            </div>
-            <h1 className="mb-2 text-3xl font-bold text-slate-900 dark:text-white">
-              {t("success.title")}
-            </h1>
-            <p className="mb-8 text-slate-600 dark:text-slate-300">
-              {t("success.message")}
-            </p>
-            <button 
-              onClick={() => window.location.reload()}
-              className="w-full rounded-xl bg-[#1a658d] py-3 font-semibold text-white shadow-lg transition-all hover:bg-[#145a7a]"
+
+        {/* Floating Confirmation Toast */}
+        <AnimatePresence>
+          {showToast && (
+            <motion.div
+              initial={{ opacity: 0, y: -24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -20, scale: 0.96 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              className="fixed top-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2"
             >
-              Back to Home
-            </button>
-          </div>
+              <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white/95 px-4 py-3.5 shadow-xl shadow-emerald-900/10 backdrop-blur-md dark:border-emerald-800/60 dark:bg-slate-900/95">
+                <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {isRTL ? "تم استلام حجزك بنجاح!" : "Booking received successfully!"}
+                  </p>
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    {isRTL
+                      ? "سيتواصل معك فريق نيولاب قريباً لتأكيد الموعد."
+                      : "NewLab team will contact you shortly to confirm."}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowToast(false)}
+                  className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                  aria-label="Close notification"
+                >
+                  ✕
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <main className="mx-auto max-w-3xl px-4 pt-32 pb-20 sm:px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900"
+          >
+            {/* Top Brand Accent Bar */}
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#1a658d] via-sky-500 to-[#b9292f]" />
+
+            {/* Celebratory Header */}
+            <div className="px-6 pt-10 pb-8 text-center sm:px-10">
+              <motion.div
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}
+                className="relative mx-auto mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/70 dark:bg-emerald-950/60 dark:ring-emerald-900/20"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
+                  <Check className="h-8 w-8 stroke-[2.75]" />
+                </div>
+              </motion.div>
+
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                {t("success.title")}
+              </h1>
+
+              <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                {isRTL ? (
+                  <>
+                    شكراً لك <span className="font-bold text-[#1a658d] dark:text-sky-300">{formData.name}</span>، تم استلام طلب الزيارة المنزلية بنجاح. سيتواصل معك فريق مختبرات نيولاب قريباً لتأكيد الموعد.
+                  </>
+                ) : (
+                  <>
+                    Thank you <span className="font-bold text-[#1a658d] dark:text-sky-300">{formData.name}</span>. Your home visit request has been received, and our NewLab team will contact you shortly to confirm.
+                  </>
+                )}
+              </p>
+
+              {bookingRef && (
+                <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800/80">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isRTL ? "رقم المرجع:" : "Reference:"}
+                  </span>
+                  <span className="font-mono font-bold text-[#1a658d] dark:text-sky-300" dir="ltr">
+                    {bookingRef}
+                  </span>
+                  <button
+                    onClick={handleCopyRef}
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 shadow-sm transition hover:text-[#1a658d] dark:bg-slate-700 dark:text-slate-200"
+                  >
+                    <Copy className="h-3 w-3" />
+                    {copiedRef ? (isRTL ? "تم النسخ" : "Copied") : isRTL ? "نسخ" : "Copy"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Booking Details Receipt */}
+            <div className="border-y border-slate-100 bg-slate-50/70 px-6 py-6 dark:border-slate-800 dark:bg-slate-800/40 sm:px-10">
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isRTL ? "ملخص تفاصيل الحجز" : "Booking Summary"}
+              </h2>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900/70">
+                  <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#1a658d]/10 text-[#1a658d] dark:bg-sky-400/15 dark:text-sky-300">
+                    <User className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isRTL ? "اسم المريض" : "Patient Name"}
+                    </p>
+                    <p className="truncate font-semibold text-slate-900 dark:text-white">
+                      {formData.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900/70">
+                  <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#1a658d]/10 text-[#1a658d] dark:bg-sky-400/15 dark:text-sky-300">
+                    <Phone className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isRTL ? "رقم التواصل" : "Phone Number"}
+                    </p>
+                    <p className="font-semibold text-slate-900 dark:text-white" dir="ltr">
+                      {formData.phone}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900/70">
+                  <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#1a658d]/10 text-[#1a658d] dark:bg-sky-400/15 dark:text-sky-300">
+                    <Calendar className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isRTL ? "الموعد المحدد" : "Scheduled Date & Time"}
+                    </p>
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {formData.date}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#1a658d] dark:text-sky-300">
+                      <Clock className="h-3 w-3" />
+                      {formData.timeSlot}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900/70">
+                  <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#1a658d]/10 text-[#1a658d] dark:bg-sky-400/15 dark:text-sky-300">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isRTL ? `العنوان (${locationLabel})` : `Address (${locationLabel})`}
+                    </p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {formData.address}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Selected Package / Tests / Prescription */}
+              {(formData.packageName || formData.selectedTests.length > 0 || formData.prescriptionFile) && (
+                <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-700/70 dark:bg-slate-900/70">
+                  {formData.packageName && (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#1a658d]/5 px-3.5 py-2.5 dark:bg-sky-950/50">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#1a658d] dark:text-sky-300">
+                        <Sparkles className="h-4 w-4 text-[#b9292f]" />
+                        <span>
+                          {formData.isOffer
+                            ? isRTL
+                              ? `العرض المختار: ${formData.packageName}`
+                              : `Selected Offer: ${formData.packageName}`
+                            : isRTL
+                            ? `الباقة المختارة: ${formData.packageName}`
+                            : `Selected Package: ${formData.packageName}`}
+                        </span>
+                      </div>
+                      {formData.packagePrice && (
+                        <span className="rounded-full bg-[#b9292f] px-2.5 py-0.5 text-xs font-bold text-white">
+                          {formData.packagePrice}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {formData.selectedTests.length > 0 && (
+                    <div>
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <FlaskConical className="h-3.5 w-3.5" />
+                        <span>
+                          {isRTL
+                            ? `الفحوصات المختارة (${formData.selectedTests.length})`
+                            : `Selected Tests (${formData.selectedTests.length})`}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {formData.selectedTests.map((testName, idx) => (
+                          <span
+                            key={idx}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {testName}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.prescriptionFile && (
+                    <div className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      <FileText className="h-4 w-4" />
+                      <span>
+                        {isRTL
+                          ? `تم إرفاق الوصفة الطبية: ${formData.prescriptionFile.name}`
+                          : `Prescription attached: ${formData.prescriptionFile.name}`}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Next Steps & Actions */}
+            <div className="px-6 py-7 sm:px-10">
+              <div className="mb-7 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl bg-slate-50 p-3.5 text-center dark:bg-slate-800/50">
+                  <div className="mx-auto mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#1a658d] text-xs font-bold text-white">
+                    1
+                  </div>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {isRTL ? "استلام الطلب فوراً" : "Request Received"}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 text-center dark:bg-slate-800/50">
+                  <div className="mx-auto mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#1a658d]/15 text-xs font-bold text-[#1a658d] dark:bg-sky-400/20 dark:text-sky-300">
+                    <PhoneCall className="h-3.5 w-3.5" />
+                  </div>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {isRTL ? "اتصال فريقنا للتأكيد" : "Confirmation Call"}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 text-center dark:bg-slate-800/50">
+                  <div className="mx-auto mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#1a658d]/15 text-xs font-bold text-[#1a658d] dark:bg-sky-400/20 dark:text-sky-300">
+                    3
+                  </div>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {isRTL ? "وصول الفني في الموعد" : "Technician Arrives"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href={`/${locale}`}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#1a658d] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#1a658d]/20 transition hover:bg-[#145a7a]"
+                >
+                  <Home className="h-4 w-4" />
+                  {isRTL ? "العودة للرئيسية" : "Back to Home"}
+                </Link>
+                <Link
+                  href={`/${locale}/packages`}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 transition hover:border-[#1a658d]/40 hover:text-[#1a658d] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-400/40"
+                >
+                  {isRTL ? "تصفح الباقات والعروض" : "Browse Packages"}
+                </Link>
+              </div>
+            </div>
+          </motion.div>
         </main>
         <NewLabFooter />
       </div>
