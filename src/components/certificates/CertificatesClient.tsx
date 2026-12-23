@@ -3,7 +3,7 @@
 import { useTranslations, useLocale } from "next-intl";
 import AlternativeNavbar from "@/components/nav/AlternativeNavbar";
 import { NewLabFooter } from "@/components/footer/NewLabFooter";
-import { Award, ZoomIn } from "lucide-react";
+import { Award, ZoomIn, X } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, useEffect } from "react";
 import gsap from "gsap";
@@ -21,6 +21,7 @@ export default function CertificatesClient({ initialCertificates }: Certificates
   const container = useRef(null);
 
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedCert, setSelectedCert] = useState<CertificateData | null>(null);
   const itemsPerPage = 6;
   const totalPages = Math.ceil(initialCertificates.length / itemsPerPage);
 
@@ -98,7 +99,8 @@ export default function CertificatesClient({ initialCertificates }: Certificates
           {currentPosts.map((cert) => (
             <div 
               key={cert.id} 
-              className="certificate-card group relative bg-white dark:bg-slate-800 rounded-xl p-4 shadow-lg transition-shadow hover:shadow-2xl"
+              onClick={() => cert.image && setSelectedCert(cert)}
+              className="certificate-card group relative cursor-pointer bg-white dark:bg-slate-800 rounded-xl p-4 shadow-lg transition-shadow hover:shadow-2xl"
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
               style={{ transformStyle: "preserve-3d" }}
@@ -106,42 +108,35 @@ export default function CertificatesClient({ initialCertificates }: Certificates
               {/* Glass Frame Border Effect */}
               <div className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-br from-white/20 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
               
-              <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                {/* Fallback for now since images are placeholders */}
-                <div className="absolute inset-0 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-300">
-                   <Award className="h-16 w-16 opacity-20" />
-                </div>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                {/* Fallback icon when no image */}
+                {!cert.image && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-300">
+                    <Award className="h-16 w-16 opacity-20" />
+                  </div>
+                )}
 
-                <Image
-                  src={cert.image}
-                  alt={isRTL ? cert.titleAr : cert.title}
-                  fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
-                  // Use dummy image if file not found
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src = "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=600";
-                  }}
-                />
+                {cert.image && (
+                  <Image
+                    src={cert.image}
+                    alt={isRTL ? cert.titleAr : cert.title}
+                    fill
+                    className="object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+                  />
+                )}
 
                 {/* Overlay with Zoom Icon */}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
-                  <div className="rounded-full bg-white/20 p-3 text-white backdrop-blur-md">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100">
+                  <div className="rounded-full bg-white/90 p-3 text-[#1a658d] shadow-lg">
                     <ZoomIn className="h-6 w-6" />
                   </div>
                 </div>
               </div>
 
-              <div className="mt-6 text-center transform translate-z-10" style={{ transform: "translateZ(20px)" }}>
-                <span className="mb-2 inline-block rounded-full bg-blue-100 dark:bg-blue-900/30 px-3 py-1 text-xs font-bold text-blue-600 dark:text-blue-300">
-                  {cert.year}
-                </span>
-                <h3 className="mb-1 text-lg font-bold text-slate-900 dark:text-white">
+              <div className="mt-5 text-center transform translate-z-10" style={{ transform: "translateZ(20px)" }}>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                   {isRTL ? cert.titleAr : cert.title}
                 </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {isRTL ? cert.issuerAr : cert.issuer}
-                </p>
               </div>
             </div>
           ))}
@@ -156,6 +151,38 @@ export default function CertificatesClient({ initialCertificates }: Certificates
           />
         )}
       </main>
+
+      {/* Lightbox Modal */}
+      {selectedCert && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedCert(null)}
+        >
+          <div
+            className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-white p-4 shadow-2xl dark:bg-slate-900 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setSelectedCert(null)}
+              className="absolute top-3 end-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="relative h-[65vh] w-full overflow-hidden rounded-xl bg-white dark:bg-slate-950">
+              <Image
+                src={selectedCert.image}
+                alt={isRTL ? selectedCert.titleAr : selectedCert.title}
+                fill
+                className="object-contain p-4"
+              />
+            </div>
+            <h3 className="mt-4 text-center text-xl font-bold text-slate-900 dark:text-white">
+              {isRTL ? selectedCert.titleAr : selectedCert.title}
+            </h3>
+          </div>
+        </div>
+      )}
 
       <NewLabFooter />
     </div>

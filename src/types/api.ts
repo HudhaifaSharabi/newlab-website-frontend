@@ -271,9 +271,9 @@ export interface CertificateData {
   id: string;
   title: string;
   titleAr: string;
-  issuer: string;
-  issuerAr: string;
-  year: string;
+  issuer?: string;
+  issuerAr?: string;
+  year?: string;
   image: string;
 }
 
