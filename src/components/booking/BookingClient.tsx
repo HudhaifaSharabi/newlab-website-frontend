@@ -85,11 +85,21 @@ const compressImage = async (file: File, maxSizeMB: number = 2): Promise<string>
 export default function BookingClient({
   initialCategories,
   initialTests,
-  initialTestId
+  initialTestId,
+  initialTestsParam,
+  initialPackageName,
+  initialPackageId,
+  initialPackagePrice,
+  initialIsOffer,
 }: {
   initialCategories: TestCategoryData[];
   initialTests: TestItemData[];
   initialTestId?: string;
+  initialTestsParam?: string;
+  initialPackageName?: string;
+  initialPackageId?: string;
+  initialPackagePrice?: string;
+  initialIsOffer?: boolean;
 }) {
   const t = useTranslations("booking");
   const locale = useLocale();
@@ -103,19 +113,53 @@ export default function BookingClient({
 
   // Form State
   const [formData, setFormData] = useState<BookingData>(() => {
-     let defaultSelectedTests: string[] = [];
-     
-     if (initialTestId && initialTests) {
-        // Find if initialTestId matches any valid test id or code
-        const match = initialTests.find(t => t.id === initialTestId || t.code === initialTestId);
-        if (match) {
-           // @ts-ignore
-           const tNameEn = match.name || match.test_name || '';
-           // @ts-ignore
-           const tNameAr = match.nameAr || match.name_ar || match.test_name_ar || '';
-           const testName = isRTL ? tNameAr : tNameEn;
-           defaultSelectedTests = [testName];
-        }
+     const defaultSelectedTests: string[] = [];
+     const addUnique = (name: string) => {
+       const trimmed = name.trim();
+       if (trimmed && !defaultSelectedTests.includes(trimmed)) {
+         defaultSelectedTests.push(trimmed);
+       }
+     };
+
+     const resolveToCatalogName = (raw: string) => {
+       const q = raw.trim().toLowerCase();
+       if (!q) return "";
+       const match = (initialTests || []).find((item) => {
+         // @ts-ignore
+         const tNameEn = (item.name || item.test_name || "").toLowerCase();
+         // @ts-ignore
+         const tNameAr = (item.nameAr || item.name_ar || item.test_name_ar || "").toLowerCase();
+         // @ts-ignore
+         const tCode = (item.code || item.test_code || item.item_code || "").toLowerCase();
+         return item.id?.toLowerCase() === q || tCode === q || tNameEn === q || tNameAr === q;
+       });
+       if (match) {
+         // @ts-ignore
+         const tNameEn = match.name || match.test_name || "";
+         // @ts-ignore
+         const tNameAr = match.nameAr || match.name_ar || match.test_name_ar || "";
+         return isRTL ? tNameAr || tNameEn : tNameEn || tNameAr;
+       }
+       return raw.trim();
+     };
+
+     // 1. Pre-select all tests when arriving from a Package or Offer
+     if (initialTestsParam) {
+       let parsedList: string[] = [];
+       try {
+         const json = JSON.parse(initialTestsParam);
+         if (Array.isArray(json)) {
+           parsedList = json.map((item) => String(item));
+         }
+       } catch {
+         parsedList = initialTestsParam.split(",").map((s) => s.trim()).filter(Boolean);
+       }
+       parsedList.forEach((entry) => addUnique(resolveToCatalogName(entry)));
+     }
+
+     // 2. Single test pre-selection fallback
+     if (defaultSelectedTests.length === 0 && initialTestId && initialTests) {
+       addUnique(resolveToCatalogName(initialTestId));
      }
 
      return {
@@ -127,6 +171,10 @@ export default function BookingClient({
         prescriptionFile: null,
         date: "",
         timeSlot: "",
+        packageName: initialPackageName || undefined,
+        packageId: initialPackageId || undefined,
+        packagePrice: initialPackagePrice || undefined,
+        isOffer: Boolean(initialIsOffer),
      };
   });
 
@@ -191,6 +239,15 @@ export default function BookingClient({
         fileBase64 = await compressImage(formData.prescriptionFile as File, 2);
       }
 
+      // Include clear package/offer label so the Frappe dashboard immediately distinguishes package bookings from random tests
+      const packageHeaderEntry = formData.packageName
+        ? `[${formData.isOffer ? "عرض خاص" : "باقة"}: ${formData.packageName}${formData.packagePrice ? ` - ${formData.packagePrice}` : ""}]`
+        : null;
+
+      const selectedTestsForBackend = packageHeaderEntry
+        ? [packageHeaderEntry, ...formData.selectedTests]
+        : formData.selectedTests;
+
       const payload = {
         name: formData.name,
         phone: formData.phone,
@@ -198,7 +255,16 @@ export default function BookingClient({
         address: formData.address,
         date: formData.date,
         timeSlot: formData.timeSlot,
-        selectedTests: formData.selectedTests,
+        bookingType: formData.packageName
+          ? formData.isOffer
+            ? "offer"
+            : "package"
+          : "tests",
+        packageId: formData.packageId || null,
+        packageName: formData.packageName || null,
+        packagePrice: formData.packagePrice || null,
+        isOffer: Boolean(formData.isOffer),
+        selectedTests: selectedTestsForBackend,
         prescriptionFile: fileBase64,
         prescriptionFileName: fileName
       };
@@ -282,6 +348,25 @@ export default function BookingClient({
       <AlternativeNavbar />
       
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 mt-24">
+        {initialPackageName && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1a658d]/20 bg-[#1a658d]/5 px-5 py-3.5 text-sm dark:border-sky-400/25 dark:bg-slate-900/60">
+            <div className="flex items-center gap-2.5 font-bold text-[#1a658d] dark:text-sky-300">
+              <Check className="h-4 w-4 flex-none text-[#b9292f]" />
+              <span>
+                {isRTL
+                  ? `الباقة المختارة: ${initialPackageName}`
+                  : `Selected Package: ${initialPackageName}`}
+              </span>
+            </div>
+            {formData.selectedTests.length > 0 && (
+              <span className="rounded-full bg-[#1a658d] px-3 py-1 text-xs font-bold text-white">
+                {isRTL
+                  ? `تم تحديد ${formData.selectedTests.length} فحوصات تلقائياً`
+                  : `${formData.selectedTests.length} tests pre-selected`}
+              </span>
+            )}
+          </div>
+        )}
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Left Column: Wizard */}
           <div className="lg:col-span-8">

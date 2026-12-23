@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -322,7 +322,17 @@ export default function PackagesPageClient({
 
   const getBookHref = (pkg: PackageItem) => {
     const label = isRTL ? pkg.name_ar || pkg.name_en : pkg.name_en || pkg.name_ar;
-    return `/${locale}/book?test=${encodeURIComponent(label)}`;
+    const price = isRTL ? pkg.price_ar || pkg.price_en : pkg.price_en || pkg.price_ar;
+    const features = (isRTL ? pkg.features_ar : pkg.features_en) || [];
+    const params = new URLSearchParams();
+    params.set("package", label);
+    if (pkg.id) params.set("packageId", pkg.id);
+    if (price) params.set("price", price);
+    if (pkg.is_offer) params.set("isOffer", "1");
+    if (features.length > 0) {
+      params.set("tests", JSON.stringify(features));
+    }
+    return `/${locale}/book?${params.toString()}`;
   };
 
   return (

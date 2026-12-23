@@ -12,6 +12,10 @@ type BookingData = {
   prescriptionFile: File | null;
   date: string;
   timeSlot: string;
+  packageName?: string;
+  packageId?: string;
+  packagePrice?: string;
+  isOffer?: boolean;
 };
 
 export function BookingSummary({ 
@@ -54,8 +58,14 @@ export function BookingSummary({
             <span className="flex h-5 w-5 items-center justify-center rounded-full border border-blue-300 text-xs">2</span>
             {t("tests")}
           </div>
-          {(data.selectedTests.length > 0 || data.prescriptionFile) && (
-            <div className="ml-7 text-sm">
+          {(data.selectedTests.length > 0 || data.prescriptionFile || data.packageName) && (
+            <div className="ml-7 space-y-2 text-sm">
+              {data.packageName && (
+                <div className="rounded-lg bg-[#b9292f] px-3 py-1.5 text-xs font-bold text-white shadow-sm">
+                  {data.packageName}
+                  {data.packagePrice ? ` • ${data.packagePrice}` : ""}
+                </div>
+              )}
               {data.prescriptionFile ? (
                 <div className="flex items-center gap-2">
                   <FileText className="h-3 w-3" />

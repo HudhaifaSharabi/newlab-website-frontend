@@ -20,6 +20,10 @@ export type BookingData = {
   prescriptionFile: File | null;
   date: string;
   timeSlot: string;
+  packageName?: string;
+  packageId?: string;
+  packagePrice?: string;
+  isOffer?: boolean;
 };
 
 // --- Step 1: Location ---
@@ -204,6 +208,53 @@ export function StepTests({
 
   return (
     <div className="space-y-6">
+      {/* Clear Notice Banner inside Step 2 when coming from a Package or Offer */}
+      {data.packageName && (
+        <div className="rounded-2xl border-2 border-[#1a658d]/25 bg-[#1a658d]/[0.06] p-5 dark:border-sky-400/30 dark:bg-sky-950/30">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1a658d] text-white">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                <h4 className="text-sm sm:text-base font-extrabold text-[#1a658d] dark:text-sky-300">
+                  {data.isOffer
+                    ? isRTL
+                      ? "تم اختيار فحوصات العرض تلقائياً"
+                      : "Offer Tests Automatically Selected"
+                    : isRTL
+                    ? "تم اختيار فحوصات الباقة تلقائياً"
+                    : "Package Tests Automatically Selected"}
+                </h4>
+              </div>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {data.packageName}
+                {data.packagePrice ? ` — ${data.packagePrice}` : ""}
+              </p>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {isRTL
+                  ? `تم تحديد ${data.selectedTests.length} فحوصات مشمولة في هذه الباقة تلقائياً. يمكنك المتابعة مباشرة للخطوة التالية أو تعديل وإضافة فحوصات أخرى أدناه.`
+                  : `${data.selectedTests.length} included tests have been pre-selected for you. You can proceed directly to the next step or adjust tests below.`}
+              </p>
+            </div>
+          </div>
+
+          {data.selectedTests.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-[#1a658d]/15 pt-3 dark:border-sky-400/20">
+              {data.selectedTests.map((testName) => (
+                <span
+                  key={testName}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#1a658d] shadow-sm ring-1 ring-[#1a658d]/20 dark:bg-slate-800 dark:text-sky-300 dark:ring-sky-400/30"
+                >
+                  <Check className="h-3 w-3 text-[#b9292f]" />
+                  <span>{testName}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         <button
           onClick={() => setActiveTab("upload")}
@@ -503,6 +554,18 @@ export function StepConfirm({ data }: { data: BookingData }) {
           </div>
 
           <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
+            {data.packageName && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#b9292f]/20 bg-[#b9292f]/5 px-4 py-2.5">
+                <span className="text-xs font-extrabold text-[#b9292f]">
+                  {data.isOffer ? "العرض المختار" : "الباقة المختارة"}: {data.packageName}
+                </span>
+                {data.packagePrice && (
+                  <span className="text-xs font-black text-[#1a658d] dark:text-sky-400">
+                    {data.packagePrice}
+                  </span>
+                )}
+              </div>
+            )}
             <span className="mb-2 block text-sm text-slate-500">{t("tests")}</span>
             {data.prescriptionFile ? (
               <div className="flex items-center gap-2 rounded-lg bg-green-50 p-3 text-green-700 dark:bg-green-900/20 dark:text-green-300">

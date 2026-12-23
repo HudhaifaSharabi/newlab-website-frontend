@@ -60,7 +60,14 @@ export default async function BookPage({
   searchParams
 }: { 
   params: { locale: string };
-  searchParams: { test?: string };
+  searchParams: {
+    test?: string;
+    tests?: string;
+    package?: string;
+    packageId?: string;
+    price?: string;
+    isOffer?: string;
+  };
 }) {
   unstable_setRequestLocale(locale);
   const data = await getTestsData();
@@ -91,6 +98,11 @@ export default async function BookPage({
       <JsonLd data={bookJsonLd} />
       <BookingClient 
         initialTestId={searchParams.test}
+        initialTestsParam={searchParams.tests}
+        initialPackageName={searchParams.package}
+        initialPackageId={searchParams.packageId}
+        initialPackagePrice={searchParams.price}
+        initialIsOffer={searchParams.isOffer === "1"}
         initialCategories={data?.categories?.length ? data.categories : []} 
         initialTests={data?.tests || []} 
       />
